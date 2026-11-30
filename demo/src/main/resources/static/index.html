@@ -1,0 +1,393 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+
+    <title>Task Manager</title>
+
+    <link rel="stylesheet" th:href="@{/css/styles.css}"/>
+</head>
+
+<body>
+
+    <div id="root"></div>
+
+    <!-- React 17 -->
+    <script src="https://unpkg.com/react@17/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@17/umd/react-dom.development.js"></script>
+
+    <!-- Axios -->
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script type="text/babel">
+
+        function App() {
+
+            const [tasks, setTasks] = React.useState([]);
+            const [page, setPage] = React.useState(0);
+            const [totalPages, setTotalPages] = React.useState(0);
+            const [totalElements, setTotalElements] = React.useState(0);
+
+            const [loading, setLoading] = React.useState(false);
+            const [error, setError] = React.useState(null);
+            const [success, setSuccess] = React.useState(null);
+
+            const pageSize = 5;
+
+            const [user, setUser] = React.useState(null);
+            const [authChecked, setAuthChecked] = React.useState(false);
+            const [credentials, setCredentials] = React.useState({
+                username: '',
+                password: ''
+            });
+
+            const handleCredentialChange = (event) => {
+                const { name, value } = event.target;
+                setCredentials(prevState => ({
+                    ...prevState,
+                    [name]: value
+                }));
+            };
+
+            const handleLogin = (event) => {
+                event.preventDefault();
+                setError(null);
+                axios.post('/auth/login', credentials)
+                    .then(response => setUser(response.data))
+                    .catch(error => {
+                        const status = error.response ? error.response.status : '';
+                        setError('Login failed' + (status ? ' (' + status + ')' : ''));
+                    });
+            };
+
+            const handleRegister = () => {
+                setError(null);
+                axios.post('/auth/register', credentials)
+                    .then(() => axios.post('/auth/login', credentials))
+                    .then(response => setUser(response.data))
+                    .catch(error => {
+                        const detail = error.response && error.response.data && error.response.data.detail;
+                        setError(detail || 'Registration failed');
+                    });
+            };
+
+            const handleLogout = () => {
+                axios.post('/auth/logout').finally(() => {
+                    setUser(null);
+                    setTasks([]);
+                });
+            };
+
+            React.useEffect(() => {
+                axios.get('/auth/me')
+                    .then(response => setUser(response.data))
+                    .catch(() => setUser(null))
+                    .finally(() => setAuthChecked(true));
+            }, []);
+
+            const [newTask, setNewTask] = React.useState({
+                title: '',
+                description: '',
+                status: 'TO_DO',
+                priority: 'MEDIUM',
+                dueDate: ''
+            });
+
+            const handleInputChange = (event) => {
+                const { name, value } = event.target;
+
+                setNewTask(prevState => ({
+                    ...prevState,
+                    [name]: value
+                }));
+
+            };
+
+            // Create new task
+            const handleCreateTask = (event) => {
+                event.preventDefault();
+                setError(null);
+                setSuccess(null);
+                console.log('Submitting task:', newTask);
+                
+                axios.post('/tasks', newTask)
+                    .then(response => {
+                        console.log('Task created:', response.data);
+                        setSuccess('Task created successfully!');
+
+                        // Reset form
+                        setNewTask({
+                            title: '',
+                            description: '',
+                            status: 'TO_DO',
+                            priority: 'MEDIUM',
+                            dueDate: ''
+                        });
+
+                        axios.get(`/tasks/all?page=${page}&size=${pageSize}`)
+                            .then(response => {
+                                const data = response.data;
+                                setTasks(data.content);
+                                setTotalPages(data.totalPages);
+                                setTotalElements(data.totalElements);
+                            })
+                            .catch(error => {
+                                console.error('Error refreshing tasks:', error);
+                            });
+
+                    })
+
+                    .catch(error => {
+
+                        console.error('Error creating task:', error);
+
+                        if (error.response) {
+
+                            console.error('Server response:', error.response.data);
+
+                            setError(
+                                'Unable to create task. Server returned: ' +
+                                error.response.status
+                            );
+
+                        } else {
+
+                            setError(
+                                'Unable to connect to the server.'
+                            );
+
+                        }
+
+                    });
+
+            };
+
+            // Fetch tasks whenever the page changes
+            React.useEffect(() => {
+                if (!user) {
+                    return;
+                }
+
+                setLoading(true);
+                setError(null);
+
+                axios.get(`/tasks/all?page=${page}&size=${pageSize}`)
+
+                    .then(response => {
+                        const data = response.data;
+                        setTasks(data.content);
+                        setTotalPages(data.totalPages);
+                        setTotalElements(data.totalElements);
+
+                    })
+
+                    .catch(error => {
+                        console.error('Error fetching tasks:', error);
+                        setError(
+                            'Unable to load tasks. Please try again.'
+                        );
+                    })
+
+                    .finally(() => {
+
+                        setLoading(false);
+
+                    });
+
+            }, [page, user]);
+
+            if (!authChecked) {
+                return <p>Loading...</p>;
+            }
+
+            if (!user) {
+                return (
+                    <div className="task-list">
+                        <h1>Task Manager</h1>
+                        {error && <p style={{ color: 'red' }}>{error}</p>}
+                        <form onSubmit={handleLogin}>
+                            <div>
+                                <label htmlFor="username">Username:</label>
+                                <input
+                                    type="text"
+                                    id="username"
+                                    name="username"
+                                    value={credentials.username}
+                                    onChange={handleCredentialChange}
+                                    required
+                                />
+                            </div>
+                            <div>
+                                <label htmlFor="password">Password:</label>
+                                <input
+                                    type="password"
+                                    id="password"
+                                    name="password"
+                                    value={credentials.password}
+                                    onChange={handleCredentialChange}
+                                    required
+                                />
+                            </div>
+                            <button type="submit">Log in</button>
+                            <button type="button" onClick={handleRegister}>Register</button>
+                        </form>
+                    </div>
+                );
+            }
+
+            return (
+
+                <div className="task-list">
+                    <h1>My Tasks</h1>
+                    <button type="button" onClick={handleLogout}>Log out ({user.username})</button>
+                    <p>Total Tasks: {totalElements}</p>
+                    {loading && (
+                        <p>Loading tasks...</p>
+                    )}
+                    {error && (
+                        <p style={{ color: 'red' }}>{error}</p>
+                    )}
+                    {success && (
+                        <p style={{ color: 'green' }}>{success}</p>
+                    )}
+
+                    {!loading && !error && tasks.length === 0 && (
+                        <p>No tasks found.</p>
+                    )}
+                    {!loading && !error && tasks.length > 0 && (
+                        <ul>
+                            {tasks.map(task => (
+                                <li key={task.id}>
+                                    <h3>{task.title}</h3>
+                                    <p>{task.description}</p>
+                                    <p>Status: {task.status}</p>
+                                    <p>Priority: {task.priority}</p>
+                                    <p>Due Date: {task.dueDate}</p>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+
+                    {/* Pagination */}
+                    <div className="pagination">
+                        <button
+                            onClick={() => setPage(page - 1)}
+                            disabled={page === 0 || loading}
+                        >
+                            Previous
+                        </button>
+
+                        <span>
+                            {' '}
+                            Page {totalPages === 0 ? 0 : page + 1}
+                            {' '}of {totalPages}
+                            {' '}
+                        </span>
+
+                        <button
+                            onClick={() => setPage(page + 1)}
+                            disabled={
+                                page >= totalPages - 1 || loading
+                            }
+                        >
+                            Next
+                        </button>
+
+                    </div>
+
+                    {/* Create Task */}
+                    <div className="create-task">
+                        <h2>Create New Task</h2>
+                        <form onSubmit={handleCreateTask}>
+                            <div>
+                                <label htmlFor="title">Title:</label>
+                                <input
+                                    type="text"
+                                    id="title"
+                                    name="title"
+                                    value={newTask.title}
+                                    onChange={handleInputChange}
+                                    required
+                                />
+                            </div>
+                            <div>
+                                <label htmlFor="description">
+                                    Description:
+                                </label>
+                                <textarea
+                                    id="description"
+                                    name="description"
+                                    value={newTask.description}
+                                    onChange={handleInputChange}
+                                    required
+                                />
+                            </div>
+                            <div>
+                                <label htmlFor="status">Status:</label>
+                                <select
+                                    id="status"
+                                    name="status"
+                                    value={newTask.status}
+                                    onChange={handleInputChange}
+                                    required
+                                >
+                                    <option value="TO_DO">To Do</option>
+                                    <option value="IN_PROGRESS">In Progress</option>
+                                    <option value="DONE">Done</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label htmlFor="priority">Priority:</label>
+                                <select
+                                    id="priority"
+                                    name="priority"
+                                    value={newTask.priority}
+                                    onChange={handleInputChange}
+                                    required
+                                >
+                                    <option value="LOW">Low</option>
+                                    <option value="MEDIUM">Medium</option>
+                                    <option value="HIGH">High</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label htmlFor="dueDate">Due Date:</label>
+                                <input
+                                    type="date"
+                                    id="dueDate"
+                                    name="dueDate"
+                                    value={newTask.dueDate}
+                                    onChange={handleInputChange}
+                                    required
+                                />
+                            </div>
+                            <button type="submit">
+                                Create Task
+                            </button>
+                        </form>
+                    </div>
+
+                    {/* Edit Tasks - To be implemented */}
+                    <div className="edit-tasks">
+                        <h2>Edit Tasks</h2>
+                    </div>
+
+                </div>
+
+            );
+
+        }
+
+        // Render React application
+        ReactDOM.render(
+            <App />,
+            document.getElementById('root')
+        );
+    </script>
+</body>
+</html>

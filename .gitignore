@@ -1,0 +1,4 @@
+.DS_Store
+demo/target/
+frontend/node_modules/
+demo/src/main/resources/application.properties
