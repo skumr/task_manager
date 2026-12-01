@@ -87,8 +87,8 @@ public class AuthController {
         if (authentication == null
                 || !authentication.isAuthenticated()
                 || authentication instanceof AnonymousAuthenticationToken) {
-            throw new BadCredentialsException("Not authenticated");
-        }
+            return null;
+        } 
 
         User user = userService.findbyUsername(authentication.getName())
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));

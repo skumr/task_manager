@@ -9,8 +9,11 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 import com.task_manager.demo.enums.TaskStatus;
 import com.task_manager.demo.models.Task;
+import com.task_manager.demo.models.User;
 
 public interface TaskDao extends JpaRepository<Task, Long>, JpaSpecificationExecutor<Task> {
+
+    Page<Task> findByUser(User user, Pageable pageable);
 
     Page<Task> findAll(Pageable pageable);
 
