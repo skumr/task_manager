@@ -4,32 +4,26 @@ import com.task_manager.demo.models.User;
 
 import java.util.Optional;
 
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.task_manager.demo.dao.UserDao;
 import com.task_manager.demo.dto.CredentialsDto;
-import com.task_manager.demo.dto.UserDto;
 import com.task_manager.demo.exceptions.DuplicateResourceException;
-import com.task_manager.demo.exceptions.ResourceNotFoundException;
-import com.task_manager.demo.mapper.UserDetailsMapper;
 
-@Service 
+@Service
+@Transactional(readOnly=true)
 public class UserService {
 
     private final UserDao userDao;
-    private final UserDetailsMapper userDetailsMapper;
     private final PasswordEncoder passwordEncoder;
 
     public UserService(
-        UserDao userDao, 
-        UserDetailsMapper userDetailsMapper, 
+        UserDao userDao,  
         PasswordEncoder passwordEncoder) 
     {
         this.userDao = userDao;
-        this.userDetailsMapper = userDetailsMapper;
         this.passwordEncoder = passwordEncoder;
     }
     
@@ -48,19 +42,5 @@ public class UserService {
     // internal lookup
     public Optional<User> findbyUsername(String username) {
         return userDao.findByUsername(username);
-    }
-
-    public UserDto getUserById(Long id) {
-        User user = userDao.findById(id)
-            .orElseThrow(() -> new ResourceNotFoundException(null));
-        return userDetailsMapper.toDto(user);
-    }
-
-    public Page<UserDto> getAllUsers(Pageable pageable) {
-        return userDao.findAll(pageable).map(userDetailsMapper::toDto);
-    }
-
-    public boolean userExists(String username) {
-        return userDao.existsByUsername(username);
     }
 }

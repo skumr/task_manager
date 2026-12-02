@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.task_manager.demo.dto.TaskRequestDto;
 import com.task_manager.demo.dto.TaskDto;
+import com.task_manager.demo.enums.TaskStatus;
 import com.task_manager.demo.service.TaskService;
 
 import jakarta.validation.Valid;
@@ -34,43 +35,40 @@ public class TaskController {
         this.taskService = taskService;
     }
 
+    @GetMapping("/search")
+    public Page<TaskDto> searchTasks(
+            @RequestParam(required = false) String title,
+            @RequestParam(required = false) String description,
+            @RequestParam(required = false) TaskStatus status,
+            @PageableDefault(size = 10, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
+        return taskService.searchTasks(title, description, status, pageable);
+    }
+
     @GetMapping("/all")
     public Page<TaskDto> getAllTasks(@PageableDefault(size = 10, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
         return taskService.getAllTasks(pageable);
     }
 
     @GetMapping("/id/{id}")
-    public Page<TaskDto> getTaskById(@PathVariable Long id, Pageable pageable) {
-        return taskService.getTaskByIdPage(id, pageable);
-    } 
-
-    @GetMapping("/search")
-    public Page<TaskDto> searchTasks(@RequestParam(required = false) String title,
-                                              @RequestParam(required = false) String description,
-                                              @RequestParam(required = false) String status,
-                                              Pageable pageable) {
-        return taskService.getAllTasksBySpecification(title, description, status, pageable);
+    public TaskDto getTaskById(@PathVariable Long id) {
+        return taskService.getTaskById(id);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Page<TaskDto> createTask(@Valid @RequestBody TaskRequestDto taskRequestDto, Pageable pageable) {
-        taskService.createTask(taskRequestDto);
-
-        return getAllTasks(pageable);
+    public TaskDto createTask(@Valid @RequestBody TaskRequestDto taskRequestDto) {
+        return taskService.createTask(taskRequestDto);
     }
 
     @PutMapping("/update/{id}")
-    public Page<TaskDto> updateTask(@PathVariable Long id, @Valid @RequestBody TaskRequestDto taskRequestDto, Pageable pageable) {
-        taskService.updateTask(id, taskRequestDto, pageable);
-
-        return getAllTasks(pageable);
+    public TaskDto updateTask(@PathVariable Long id, @Valid @RequestBody TaskRequestDto taskRequestDto) {
+        return taskService.updateTask(id, taskRequestDto);
     }
 
     @DeleteMapping("/delete/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteTask(@PathVariable Long id, Pageable pageable) {
-        taskService.deleteTask(id, pageable);
+    public void deleteTask(@PathVariable Long id) {
+        taskService.deleteTask(id);
     }
         
     

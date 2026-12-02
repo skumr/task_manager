@@ -35,6 +35,9 @@ export default function NavBar() {
                 <button className="navbar-toggle" onClick={toggleMenu}>
                     {isMenuOpen ? 'Close' : 'Menu'}
                 </button>*/}
+                <h1 className="text-2xl font-bold flex-container">
+                    Welcome, {user?.username}!
+                </h1>
                 <ul className={`navbar-menu ${isMenuOpen ? 'open' : ''}`}>
                     <li className="navbar-item">
                         <Link

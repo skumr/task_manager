@@ -1,13 +1,23 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { taskApi } from '../api/taskApi';
+import { useState } from 'react'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { taskApi } from '../api/taskApi'
+import EditTask from '../components/modals/EditTask';
 
 export default function Tasks() {
   const queryClient = useQueryClient();
-
   const { data, isPending, isError, error } = useQuery({
     queryKey: ['tasks'],
     queryFn: taskApi.getTasks,
   });
+
+  const [selectedTaskId, setSelectedTaskId] = useState(null)
+  const handleEdit = (taskId) => {
+    setSelectedTaskId(taskId)
+  }
+
+  const handleCloseEdit = () => {
+    setSelectedTaskId(null)
+  }
 
   const deleteMutation = useMutation({
     mutationFn: taskApi.deleteTask,
@@ -52,7 +62,10 @@ export default function Tasks() {
                 <td>{task.status}</td>
                 <td>{task.priority}</td>
                 <td>
-                  <button>Edit</button>
+                  <button
+                    onClick={() => handleEdit(task.id)}
+                  >Edit
+                  </button>
                   <button
                     onClick={() => deleteMutation.mutate(task.id)}
                     disabled={deleteMutation.isPending}
@@ -65,6 +78,9 @@ export default function Tasks() {
           )}
         </tbody>
       </table>
+      {selectedTaskId != null && (
+        <EditTask taskId={selectedTaskId} onClose={handleCloseEdit} />
+      )}
     </div>
   );
 }

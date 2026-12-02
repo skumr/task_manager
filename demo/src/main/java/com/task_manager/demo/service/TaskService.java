@@ -1,11 +1,9 @@
 package com.task_manager.demo.service;
 
-import java.security.Security;
-
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
@@ -23,11 +21,8 @@ import com.task_manager.demo.models.Task;
 import com.task_manager.demo.models.User;
 import com.task_manager.demo.specifications.TaskSpecification;
 
-import lombok.extern.slf4j.Slf4j;
-
 @Service
 @Transactional(readOnly = true)
-@Slf4j 
 public class TaskService {
 
     private final TaskDao taskDao;
@@ -46,19 +41,13 @@ public class TaskService {
         this.taskSpecification = taskSpecification;
     }
 
-    public Page<TaskDto> getAllTasksBySpecification(String title, String description, String status, Pageable pageable) {
-        TaskStatus taskStatus = null;
-        if (status != null) {
-            taskStatus = TaskStatus.valueOf(status);
-        }
+    public Page<TaskDto> searchTasks(String title, String description, TaskStatus status, Pageable pageable) {
+        Specification<Task> spec = Specification.where(taskSpecification.belongsTo(getCurrentUser()))
+                .and(taskSpecification.titleContains(title))
+                .and(taskSpecification.descriptionContains(description))
+                .and(taskSpecification.hasStatus(status));
 
-        Page<Task> tasks = taskDao.findAll(
-                taskSpecification.hasTitle(title)
-                        .and(taskSpecification.hasDescription(description))
-                        .and(taskStatus != null ? taskSpecification.hasStatus(taskStatus) : null),
-                pageable);
-
-        return tasks.map(taskMapper::toDto);
+        return taskDao.findAll(spec, pageable).map(taskMapper::toDto);
     }
 
     public Page<TaskDto> getAllTasks(Pageable pageable) {
@@ -66,13 +55,14 @@ public class TaskService {
         return taskDao.findByUser(getCurrentUser(), pageable).map(taskMapper::toDto);
     }
 
-    public Page<TaskDto> getTaskByIdPage(Long id, Pageable pageable) {
-        Page<Task> task = taskDao.findById(id, pageable);
-        return task.map(taskMapper::toDto);
+    public TaskDto getTaskById(Long id) {
+        Task task = findTask(id);
+        requireOwner(task);
+        return taskMapper.toDto(task);
     }
 
-    public Task getTaskbyId(Long id) {
-        return taskDao.findById(id).orElseThrow(() -> new ResourceNotFoundException(null));
+    private Task findTask(Long id) {
+        return taskDao.findById(id).orElseThrow(() -> new ResourceNotFoundException("Task not found"));
     }
 
     @Transactional
@@ -91,27 +81,17 @@ public class TaskService {
     }
 
     @Transactional
-    public TaskDto updateTask(Long id, TaskRequestDto taskRequestDto, Pageable pageable) {
-        if (!taskDao.existsById(id)) {
-            throw new ResourceNotFoundException(null);
-        }
-        Task curr = getTaskbyId(id);
-        if (!curr.getUser().getId().equals(getCurrentUser().getId())) {
-            throw new AccessDeniedException("You do not have permission to modify this task");
-        }
-        taskMapper.updateEntity(getTaskbyId(id), taskRequestDto);
-        return taskMapper.toDto(taskDao.save(curr));
+    public TaskDto updateTask(Long id, TaskRequestDto taskRequestDto) {
+        Task task = findTask(id);
+        requireOwner(task);
+        taskMapper.updateEntity(task, taskRequestDto);
+        return taskMapper.toDto(taskDao.save(task));
     }
 
     @Transactional
-    public void deleteTask(Long id, Pageable pageable) {
-        if (!taskDao.existsById(id)) {
-            throw new ResourceNotFoundException(null);
-        }
-        Task curr = getTaskbyId(id);
-        if (!curr.getUser().getId().equals(getCurrentUser().getId())) {
-            throw new AccessDeniedException("You do not have permission to delete this task");
-        }
+    public void deleteTask(Long id) {
+        Task task = findTask(id);
+        requireOwner(task);
         taskDao.deleteById(id);
     }
 
@@ -119,5 +99,11 @@ public class TaskService {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
         return userDao.findByUsername(username)
             .orElseThrow(() -> new UsernameNotFoundException(username));
+    }
+
+    private void requireOwner(Task task) {
+        if (!task.getUser().getId().equals(getCurrentUser().getId())) {
+            throw new AccessDeniedException("You do not have permission for this operation");
+        }
     }
 }
