@@ -43,53 +43,47 @@ cd demo
 ./mvnw test
 ```
 
-## Backend
+## APIs
 
-The API lives in `demo/` under `com.task_manager.demo`. Requests move through a controller, a service, and a Spring Data repository. Entities stay inside the service. Controllers accept and return DTOs, and hand-written mappers convert between the two.
+Session cookie on port 5001. Task calls are limited to the logged-in user. Another user's task is 403. A missing task is 404.
 
-### Auth
+```
+POST   /auth/register          public, 201, does not log you in
+POST   /auth/login             public, 200, starts the session
+POST   /auth/logout            204, clears the cookie
+GET    /auth/me                current user, or empty when logged out
 
-Passwords are stored with BCrypt. Login creates an HTTP session and the browser keeps a `JSESSIONID` cookie. CORS allows `http://localhost:5173` with credentials. CSRF is disabled because the cookie is only sent to that origin.
+GET    /tasks/all              your tasks, one page
+GET    /tasks/search           same list, optional title, description, status
+GET    /tasks/id/{id}          one task
+POST   /tasks                  201, create
+PUT    /tasks/update/{id}      update
+DELETE /tasks/delete/{id}      204
+```
 
-| Method | Path | Auth | Result |
-| --- | --- | --- | --- |
-| POST | `/auth/register` | public | 201, user is not logged in |
-| POST | `/auth/login` | public | 200 and a session |
-| POST | `/auth/logout` | session | 204, cookie cleared |
-| GET | `/auth/me` | optional | current user, or an empty 200 when anonymous |
+List and search take `page`, `size`, and `sort`. Default is 10, newest `id` first, as `{ content, page }`. Status is `TO_DO`, `IN_PROGRESS`, or `DONE`. Priority is `LOW`, `MEDIUM`, `HIGH`, or `URGENT`. A new task with neither set becomes `TO_DO` and `MEDIUM`.
 
-### Tasks
+## Pages
 
-Every task query is limited to the logged-in user. Reading, updating, or deleting another user's task returns 403. A missing task returns 404.
+```
+/        register and log in. Already logged in goes to /home
+/home    create form and the latest tasks. Needs a session
+/tasks   full list, search, edit, delete. Needs a session
+```
 
-| Method | Path | Result |
-| --- | --- | --- |
-| GET | `/tasks/all` | the current user's tasks, one page |
-| GET | `/tasks/search` | the same list, filtered |
-| GET | `/tasks/id/{id}` | one task |
-| POST | `/tasks` | 201 and the created task |
-| PUT | `/tasks/update/{id}` | the updated task |
-| DELETE | `/tasks/delete/{id}` | 204 |
+Search runs only after the form is submitted. Clear loads the full list again.
 
-List and search accept `page`, `size`, and `sort`. The default page size is 10, sorted by `id` descending. The response is `{ content, page }`.
+## Flow
 
-Search filters are optional: `title`, `description`, and `status`. Blank text filters are ignored. Title and description match as case-insensitive contains. Status must be `TO_DO`, `IN_PROGRESS`, or `DONE`. Priority is `LOW`, `MEDIUM`, `HIGH`, or `URGENT`. A new task with no status or priority defaults to `TO_DO` and `MEDIUM`. Due date is optional.
-
-Title and description are required. Validation failures return 400 with the field messages joined together. Other failures return problem details: 401 for a bad login, 409 for a duplicate username, and 500 for an unexpected error.
-
-`createdAt` and `modifiedAt` are set by JPA auditing. The update path flushes before building the response so `modifiedAt` is current.
-
-## Frontend
-
-The UI is in `frontend/`. It is a Vite React app using TanStack Router, TanStack Query, and Axios.
-
-`/` is the login and register page. A logged-in user is sent to `/home`. `/home` and `/tasks` require a session. The nav shows the username and logs out by clearing the session and the query cache.
-
-Home shows a create form and the latest tasks from the first page. The tasks page loads the full first page, then filters only after the search form is submitted. Search can use title, description, status, or any combination. Clearing the form loads the unfiltered list again. Edit and delete are on the tasks page. The edit form loads that task by id.
-
-An empty due date is sent as `null`, because the date input emits an empty string and the API expects a date or nothing.
-
-The client cache key is `['tasks']`. A search uses `['tasks', filters]`. Creating, updating, or deleting a task invalidates `['tasks']`, which refreshes both the home list and the tasks page.
+```
+browser :5173
+    |  cookie, axios
+    v
+api :5001
+    |  controller -> service -> repository
+    v
+postgres task_manager
+```
 
 ## Design decisions
 
@@ -131,4 +125,4 @@ UI work is not my forte, so getting the pages set up was tedious. I used TanStac
 
 - ChatGPT, in the browser, free, no account. Quick questions. In v1 that was stuff like do I need CORS on the main app class, can an enum be a DTO field, how do I return a Thymeleaf view, and which database fields go in `application.properties`. In v2 I used it for frontend errors and basic class names, so I was not looking up how to display a task card.
 - Gemini, in the browser, free plan. Longer snippets. That was the first `index.html` and the security flow, including the files that go with it. It also recommended session login over tokens, and TanStack for the UI.
-- Cursor for the larger checks and debugging. Pagination, whether the backend needed a cache, and the search filter. In v2 I also used it while reloading the frontend and working through the errors that came up.
+- Cursor for the larger checks and debugging. Pagination, whether the backend needed a cache, and the search filter. In v2 I also used it while reloading the frontend and working through the errors that came up. Cursor also drafted part of this README, mainly the setup, API list, pages, and flow. The design decisions are mine.
