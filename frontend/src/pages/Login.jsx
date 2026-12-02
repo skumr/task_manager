@@ -13,7 +13,6 @@ export default function Login() {
         mutationFn: authApi.login,
         onSuccess: (userData) => {
             queryClient.setQueryData(['auth', 'me'], userData)
-            console.log('Login success')
             navigate({ to: '/home' })
         },
         onError: (error) => {
@@ -53,10 +52,11 @@ export default function Login() {
         : null
 
     return (
-        <div>
+        <div className="login-page">
+            <div className="login-card">
             <h1>Login</h1>
-            {errorMessage && <p style={{color: 'red'}}>{errorMessage}</p>}
-            <form onSubmit={handleLogin}>
+            {errorMessage && <p className="form-error">{errorMessage}</p>}
+            <form className="stack-form" onSubmit={handleLogin}>
                 <input
                     type="text"
                     name="username"
@@ -76,11 +76,12 @@ export default function Login() {
                 <button type="submit" disabled={isSubmitting}>
                     {loginMutation.isPending ? 'Logging in...' : 'Login'}
                 </button>
-                {registered && <p>Account created. Log in.</p>}
-                <button type="button" onClick={handleRegister} disabled={isSubmitting}>
+                {registered && <p className="form-note">Account created. Log in.</p>}
+                <button type="button" className="button-secondary" onClick={handleRegister} disabled={isSubmitting}>
                     {registerMutation.isPending ? 'Registering...' : 'Register'}
                 </button>
             </form>
+            </div>
         </div>
     )
         

@@ -21,7 +21,7 @@ export default function TaskSearch({ onSearch }) {
     }
 
     return (
-        <form onSubmit={handleSubmit}>
+        <form className="search-form" onSubmit={handleSubmit}>
             <input 
                 name="title" 
                 value={filters.title}
@@ -45,7 +45,7 @@ export default function TaskSearch({ onSearch }) {
                 <option value="DONE">Done</option>
             </select>
             <button type="submit">Search</button>
-            <button type="button" onClick={handleClear}>Clear</button>
+            <button type="button" className="button-secondary" onClick={handleClear}>Clear</button>
         </form>
     )
 }

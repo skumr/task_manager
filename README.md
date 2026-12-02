@@ -61,17 +61,17 @@ PUT    /tasks/update/{id}      update
 DELETE /tasks/delete/{id}      204
 ```
 
-List and search take `page`, `size`, and `sort`. Default is 10, newest `id` first, as `{ content, page }`. Status is `TO_DO`, `IN_PROGRESS`, or `DONE`. Priority is `LOW`, `MEDIUM`, `HIGH`, or `URGENT`. A new task with neither set becomes `TO_DO` and `MEDIUM`.
+List and search take `page`, `size`, and `sort`. Default is 10, newest `id` first, as `{ content, page }`. Status is `TO_DO`, `IN_PROGRESS`, or `DONE`. Priority on the form is `LOW`, `MEDIUM`, or `HIGH`. A new task with neither set becomes `TO_DO` and `MEDIUM`.
 
 ## Pages
 
 ```
 /        register and log in. Already logged in goes to /home
-/home    create form and the latest tasks. Needs a session
-/tasks   full list, search, edit, delete. Needs a session
+/home    create form and the 5 latest tasks from the first page. Needs a session
+/tasks   10 tasks at a time, with previous and next. Search, edit, delete. Needs a session
 ```
 
-Search runs only after the form is submitted. Clear loads the full list again.
+Search runs only after the form is submitted. Clear loads the full list again, back on page 1.
 
 ## Flow
 

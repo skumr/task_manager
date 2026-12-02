@@ -9,11 +9,17 @@ export default function Tasks() {
 
   const emptyFilters = { title: '', description: '', status: '' }
   const [filters, setFilters] = useState(emptyFilters)
+  const [page, setPage] = useState(0)
   const hasFilters = Boolean(filters.title || filters.description || filters.status)
 
+  const handleSearch = (nextFilters) => {
+    setFilters(nextFilters)
+    setPage(0)
+  }
+
   const { data, isPending, isError, error } = useQuery({
-    queryKey: hasFilters ? ['tasks', filters] : ['tasks'],
-    queryFn: () => (hasFilters ? taskApi.searchTasks(filters) : taskApi.getTasks()),
+    queryKey: hasFilters ? ['tasks', filters, page] : ['tasks', page],
+    queryFn: () => (hasFilters ? taskApi.searchTasks({ ...filters, page }) : taskApi.getTasks(page)),
   })
 
   const [selectedTaskId, setSelectedTaskId] = useState(null)
@@ -37,17 +43,16 @@ export default function Tasks() {
 
   return (
     <div>
-      <h1>Tasks Page</h1>
-      <TaskSearch onSearch={setFilters} />
+      <h1 className="page-title">Tasks</h1>
+      <TaskSearch onSearch={handleSearch} />
       {isPending ? (
         <p>Loading...</p>
       ) : isError ? (
         <p>Error: {error.response?.data?.detail || error.message}</p>
       ) : (
-      <table>
+      <table className="task-table">
         <thead>
           <tr>
-            <th>ID</th>
             <th>Title</th>
             <th>Description</th>
             <th>Due Date</th>
@@ -59,12 +64,11 @@ export default function Tasks() {
         <tbody>
           {items.length === 0 ? (
             <tr>
-              <td colSpan="7">No tasks found.</td>
+              <td colSpan="6">No tasks found.</td>
             </tr>
           ) : (
             items.map((task) => (
               <tr key={task.id}>
-                <td>{task.id}</td>
                 <td>{task.title}</td>
                 <td>{task.description}</td>
                 <td>{task.dueDate}</td>
@@ -76,6 +80,7 @@ export default function Tasks() {
                   >Edit
                   </button>
                   <button
+                    className="button-danger"
                     onClick={() => deleteMutation.mutate(task.id)}
                     disabled={deleteMutation.isPending}
                   >
@@ -87,6 +92,28 @@ export default function Tasks() {
           )}
         </tbody>
       </table>
+      )}
+      {!isPending && !isError && (
+        <div className="pager">
+          <button
+            type="button"
+            className="button-secondary"
+            onClick={() => setPage((current) => current - 1)}
+            disabled={page <= 0}
+          >
+            Previous
+          </button>
+          <span>
+            Page {page + 1} of {Math.max(data?.page?.totalPages ?? 1, 1)}
+          </span>
+          <button
+            type="button"
+            onClick={() => setPage((current) => current + 1)}
+            disabled={page + 1 >= (data?.page?.totalPages ?? 1)}
+          >
+            Next
+          </button>
+        </div>
       )}
       {selectedTaskId != null && (
         <EditTask taskId={selectedTaskId} onClose={handleCloseEdit} />

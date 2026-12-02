@@ -17,7 +17,7 @@ export default function TaskForm({
 
             <form
                 onSubmit={handleSubmit}
-                className="space-y-4 max-w-lg"
+                className="stack-form max-w-lg"
             >
                 <div>
                     <label htmlFor="title">
@@ -113,7 +113,7 @@ export default function TaskForm({
                     <button
                         type="submit"
                         disabled={isPending}
-                        className="bg-gray-500 text-black px-4 py-2 rounded-md hover:bg-blue-700 disabled:opacity-50"
+                        className="disabled:opacity-50"
                     >
                         {isPending
                             ? (isEdit ? 'Updating...' : 'Creating...')
@@ -125,7 +125,7 @@ export default function TaskForm({
                             type="button"
                             onClick={onCancel}
                             disabled={isPending}
-                            className="border px-4 py-2 rounded-md"
+                            className="button-secondary"
                         >
                             Cancel
                         </button>

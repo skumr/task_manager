@@ -23,7 +23,7 @@ export default function NavBar() {
     return (
         <nav className="navbar">
             <div className="navbar-container">
-                <h1 className="text-2xl font-bold">
+                <h1>
                     Welcome, {user?.username}!
                 </h1>
                 <ul className="navbar-menu">

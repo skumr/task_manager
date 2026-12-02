@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { authQueryOptions } from '../api/authQuery'
 import { taskApi } from '../api/taskApi'
 import TaskList from '../components/TaskList'
 import TaskForm from '../components/modals/TaskForm'
@@ -18,7 +17,7 @@ export default function Home() {
 
     const { data: tasks, isLoading, isError } = useQuery({
         queryKey: ['tasks'],
-        queryFn: taskApi.getTasks,
+        queryFn: () => taskApi.getTasks(),
     })
 
     // Create mutation
@@ -73,7 +72,7 @@ export default function Home() {
 
     const latestTasks = [...items]
         .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-        .slice(0, 5)
+        .slice(0, 4)
 
     return (
         <div className="space-y-8">
