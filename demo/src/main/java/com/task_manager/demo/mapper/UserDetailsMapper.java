@@ -16,12 +16,4 @@ public class UserDetailsMapper {
         );
         return dto;
     }
-
-    public User toEntity(UserDto userDto) {
-        User user = new User();
-        user.setId(userDto.getId());
-        user.setUsername(userDto.getUser());
-        user.setRole(userDto.getRole());
-        return user;
-    }
 }

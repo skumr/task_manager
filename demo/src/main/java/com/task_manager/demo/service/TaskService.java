@@ -85,7 +85,7 @@ public class TaskService {
         Task task = findTask(id);
         requireOwner(task);
         taskMapper.updateEntity(task, taskRequestDto);
-        return taskMapper.toDto(taskDao.save(task));
+        return taskMapper.toDto(taskDao.saveAndFlush(task));
     }
 
     @Transactional

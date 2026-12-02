@@ -18,7 +18,7 @@ public class TaskSpecification {
 
     public Specification<Task> titleContains(String title) {
         if (title == null || title.isBlank()) {
-            return null;
+            return Specification.unrestricted();
         }
         String pattern = containsPattern(title);
         return (root, query, criteriaBuilder) ->
@@ -27,7 +27,7 @@ public class TaskSpecification {
 
     public Specification<Task> descriptionContains(String description) {
         if (description == null || description.isBlank()) {
-            return null;
+            return Specification.unrestricted();
         }
         String pattern = containsPattern(description);
         return (root, query, criteriaBuilder) ->
@@ -36,7 +36,7 @@ public class TaskSpecification {
 
     public Specification<Task> hasStatus(TaskStatus status) {
         if (status == null) {
-            return null;
+            return Specification.unrestricted();
         }
         return (root, query, criteriaBuilder) -> criteriaBuilder.equal(root.get("status"), status);
     }

@@ -1,0 +1,6 @@
+.git
+**/.DS_Store
+demo/target
+frontend/node_modules
+frontend/dist
+demo/src/main/resources/application-local.properties

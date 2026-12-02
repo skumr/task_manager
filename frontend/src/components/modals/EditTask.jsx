@@ -6,20 +6,15 @@ import TaskForm from '../modals/TaskForm'
 const initialFormData = {
     title: '',
     description: '',
-    dueDate: '',
+    dueDate: null,
     priority: 'MEDIUM',
     status: 'TO_DO',
 }
 
 export default function EditTask({ taskId, onClose }) {
-
     const queryClient = useQueryClient()
 
-    const {
-        data: task,
-        isLoading,
-        isError: isFetchError,
-    } = useQuery({
+    const {data: task, isLoading, isError: isFetchError,} = useQuery({
         queryKey: ['task', taskId],
         queryFn: () => taskApi.getTaskById(taskId),
         enabled: taskId != null,
@@ -32,7 +27,7 @@ export default function EditTask({ taskId, onClose }) {
             setFormData({
                 title: task.title ?? '',
                 description: task.description ?? '',
-                dueDate: task.dueDate ?? '',
+                dueDate: task.dueDate ?? null,
                 priority: task.priority ?? 'MEDIUM',
                 status: task.status ?? 'TO_DO',
             })
@@ -69,7 +64,10 @@ export default function EditTask({ taskId, onClose }) {
     const handleSubmit = (e) => {
         e.preventDefault()
 
-        updateMutation.mutate(formData)
+        updateMutation.mutate({
+            ...formData,
+            dueDate: formData.dueDate || null,
+        })
     }
 
     if (isLoading) {
@@ -89,9 +87,7 @@ export default function EditTask({ taskId, onClose }) {
 
     return (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-
             <div className="bg-white p-6 rounded-lg shadow-lg w-full max-w-lg">
-
                 <TaskForm
                     formData={formData}
                     handleChange={handleChange}
@@ -101,9 +97,7 @@ export default function EditTask({ taskId, onClose }) {
                     mode="edit"
                     onCancel={onClose}
                 />
-
             </div>
-
         </div>
     )
 }

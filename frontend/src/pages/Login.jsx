@@ -1,17 +1,19 @@
 import { useState } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { authApi } from '../api/authApi'
 
 export default function Login() {
     const queryClient = useQueryClient()
-    const [credentials, setCredentials] = useState({ username: '', password: '' })
     const navigate = useNavigate()
+    const [credentials, setCredentials] = useState({ username: '', password: '' })
+    const [registered, setRegistered] = useState(false);
 
     const loginMutation = useMutation({
         mutationFn: authApi.login,
         onSuccess: (userData) => {
             queryClient.setQueryData(['auth', 'me'], userData)
+            console.log('Login success')
             navigate({ to: '/home' })
         },
         onError: (error) => {
@@ -21,22 +23,11 @@ export default function Login() {
 
     const registerMutation = useMutation({
         mutationFn: authApi.register,
+        onSuccess: () => setRegistered(true),
         onError: (error) => {
             console.error('Registration failed:', error)
         },
     })
-
-    /*
-    const logoutMutation = useMutation({
-        mutationFn: authApi.logout,
-        onSuccess: () => {
-            queryClient.setQueryData(['authUser'], null)
-            queryClient.clear() // Clear all cached queries on logout
-        },
-        onError: (error) => {
-            console.error('Logout failed:', error)
-        },
-    }) */
 
     const handleCredentialChange = (e) => {
         const {name, value} = e.target
@@ -46,6 +37,7 @@ export default function Login() {
     const handleLogin = (e) => {
         e.preventDefault()
         registerMutation.reset()
+        setRegistered(false)
         loginMutation.mutate(credentials)
     }
 
@@ -59,21 +51,6 @@ export default function Login() {
     const errorMessage = activeError
         ? activeError.response?.data?.detail || activeError.message || 'An error occurred'
         : null
-
-    /*if (isCheckingAuth) {
-        return <div>Loading...</div>
-    }*/
-
-    {/*if (user) {
-        return (
-            <div>
-                <h1>Welcome, {user.username}!</h1>
-                <button onClick={() => logoutMutation.mutate()} disabled={logoutMutation.isPending}>
-                    {logoutMutation.isPending ? 'Logging out...' : 'Logout'}
-                </button>
-            </div>
-        )
-    }*/}
 
     return (
         <div>
@@ -99,6 +76,7 @@ export default function Login() {
                 <button type="submit" disabled={isSubmitting}>
                     {loginMutation.isPending ? 'Logging in...' : 'Login'}
                 </button>
+                {registered && <p>Account created. Log in.</p>}
                 <button type="button" onClick={handleRegister} disabled={isSubmitting}>
                     {registerMutation.isPending ? 'Registering...' : 'Register'}
                 </button>

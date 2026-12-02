@@ -59,7 +59,7 @@ export default function TaskForm({
                         id="dueDate"
                         name="dueDate"
                         type="date"
-                        value={formData.dueDate}
+                        value={formData.dueDate ?? ''}
                         onChange={handleChange}
                         className="w-full border rounded-md p-2"
                     />

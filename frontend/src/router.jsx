@@ -32,7 +32,7 @@ const authenticatedRoute = createRoute({
   component: () => (
     <>
         <NavBar />
-        <main style={{padding: '1rem'}}>
+        <main>
             <Outlet />
         </main>
     </>

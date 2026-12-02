@@ -27,6 +27,7 @@ public class UserService {
         this.passwordEncoder = passwordEncoder;
     }
     
+    @Transactional 
     public User registerUser(CredentialsDto credentialsDto) {
         if (userDao.existsByUsername(credentialsDto.getUsername())) {
             throw new DuplicateResourceException("Username already exists");

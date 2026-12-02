@@ -2,15 +2,22 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { taskApi } from '../api/taskApi'
 import EditTask from '../components/modals/EditTask';
+import TaskSearch from '../components/TaskSearch'
 
 export default function Tasks() {
   const queryClient = useQueryClient();
+
+  const emptyFilters = { title: '', description: '', status: '' }
+  const [filters, setFilters] = useState(emptyFilters)
+  const hasFilters = Boolean(filters.title || filters.description || filters.status)
+
   const { data, isPending, isError, error } = useQuery({
-    queryKey: ['tasks'],
-    queryFn: taskApi.getTasks,
-  });
+    queryKey: hasFilters ? ['tasks', filters] : ['tasks'],
+    queryFn: () => (hasFilters ? taskApi.searchTasks(filters) : taskApi.getTasks()),
+  })
 
   const [selectedTaskId, setSelectedTaskId] = useState(null)
+
   const handleEdit = (taskId) => {
     setSelectedTaskId(taskId)
   }
@@ -26,15 +33,17 @@ export default function Tasks() {
     },
   });
 
-  if (isPending) return <p>Loading...</p>;
-  if (isError) return <p>Error: {error.response?.data?.detail || error.message}</p>;
-
-  // Handles both plain arrays ([...]) and Spring Boot Page responses ({ content: [...] })
   const items = Array.isArray(data) ? data : data?.content ?? [];
 
   return (
     <div>
       <h1>Tasks Page</h1>
+      <TaskSearch onSearch={setFilters} />
+      {isPending ? (
+        <p>Loading...</p>
+      ) : isError ? (
+        <p>Error: {error.response?.data?.detail || error.message}</p>
+      ) : (
       <table>
         <thead>
           <tr>
@@ -78,6 +87,7 @@ export default function Tasks() {
           )}
         </tbody>
       </table>
+      )}
       {selectedTaskId != null && (
         <EditTask taskId={selectedTaskId} onClose={handleCloseEdit} />
       )}

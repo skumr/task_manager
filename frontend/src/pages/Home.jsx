@@ -7,16 +7,13 @@ import TaskForm from '../components/modals/TaskForm'
 const initialFormData = {
     title: '',
     description: '',
-    dueDate: '',
+    dueDate: null,
     priority: 'MEDIUM',
     status: 'TO_DO',
 }
 
 export default function Home() {
     const queryClient = useQueryClient()
-
-    const { data: user } = useQuery(authQueryOptions)
-
     const [formData, setFormData] = useState(initialFormData)
 
     const { data: tasks, isLoading, isError } = useQuery({
@@ -60,11 +57,13 @@ export default function Home() {
     const handleSubmit = (e) => {
         e.preventDefault()
 
-        createMutation.mutate(formData)
+        createMutation.mutate({
+            ...formData,
+            dueDate: formData.dueDate || null,
+        })
     }
 
     if (isLoading) return <p>Loading tasks...</p>
-
     if (isError) return <p>Could not load tasks.</p>
 
     // Handles both arrays and Spring Boot Page responses
