@@ -8,21 +8,11 @@ You need Docker and PostgreSQL running on the host at `localhost:5432`.
 
 ### Database
 
-Create an empty database named `task_manager`. Hibernate creates the tables on startup.
-
-```bash
-psql -d postgres -c "CREATE DATABASE task_manager;"
-```
-
-If `createdb` is on your path, this does the same thing:
-
-```bash
-createdb task_manager
-```
+PostgreSQL stays on the host. When the container starts, `db/create-database.sql` creates `task_manager` if it is missing. Hibernate creates the tables after that. The PostgreSQL role you pass in must be allowed to create a database.
 
 ### Docker
 
-The image builds the API and the UI and starts both from `/task_manager`. The API listens on port 5001 and the UI on port 5173. PostgreSQL stays on the host. The container reaches it at `host.docker.internal:5432`. Pass the PostgreSQL role and password that can use `task_manager`.
+The image builds the API and the UI and starts both from `/task_manager`. The API listens on port 5001 and the UI on port 5173. The container reaches PostgreSQL at `host.docker.internal:5432`. Pass the role and password for that server.
 
 ```bash
 docker build -t task-manager .
@@ -125,4 +115,4 @@ UI work is not my forte, so getting the pages set up was tedious. I used TanStac
 
 - ChatGPT, in the browser, free, no account. Quick questions. In v1 that was stuff like do I need CORS on the main app class, can an enum be a DTO field, how do I return a Thymeleaf view, and which database fields go in `application.properties`. In v2 I used it for frontend errors and basic class names, so I was not looking up how to display a task card.
 - Gemini, in the browser, free plan. Longer snippets. That was the first `index.html` and the security flow, including the files that go with it. It also recommended session login over tokens, and TanStack for the UI.
-- Cursor for the larger checks and debugging. Pagination, whether the backend needed a cache, and the search filter. In v2 I also used it while reloading the frontend and working through the errors that came up. Cursor also drafted part of this README, mainly the setup, API list, pages, and flow. The design decisions are mine.
+- Cursor for the larger checks and debugging. Pagination, whether the backend needed a cache, and the search filter. In v2 I also used it while reloading the frontend and working through the errors that came up. Cursor also drafted part of this README, mainly the setup, API list, pages, and flow, and wrote `db/create-database.sql` so the container creates the database on startup. The design decisions are mine.
