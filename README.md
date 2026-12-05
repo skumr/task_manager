@@ -53,6 +53,8 @@ DELETE /tasks/delete/{id}      204
 
 List and search take `page`, `size`, and `sort`. Default is 10, newest `id` first, as `{ content, page }`. Status is `TO_DO`, `IN_PROGRESS`, or `DONE`. Priority on the form is `LOW`, `MEDIUM`, or `HIGH`. A new task with neither set becomes `TO_DO` and `MEDIUM`.
 
+`GET /actuator/health` is public. Micrometer records HTTP timings, and `GET /actuator/metrics` and `GET /actuator/prometheus` require a logged-in session.
+
 ## Pages
 
 ```
